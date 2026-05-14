@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Meal Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #2d6a4f;
+    --green-light: #52b788;
+    --green-pale: #d8f3dc;
+    --amber: #e76f51;
+    --cream: #fefae0;
+    --dark: #1b1b1b;
+    --gray: #6b7280;
+    --border: #e5e7eb;
+    --card-bg: #ffffff;
+    --bg: #f6faf7;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--dark);
+    min-height: 100vh;
+  }
+
+ 
+  #splash {
+    position: fixed; inset: 0; z-index: 999;
+    background: #0d1f14;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  #splash.done { animation: splashOut 0.7s ease forwards; }
+  @keyframes splashOut { to { opacity: 0; visibility: hidden; } }
+  #splash-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .splash-inner {
+    position: relative; z-index: 2; text-align: center; padding: 0 2rem;
+    opacity: 0; animation: splashReveal 1s cubic-bezier(0.16,1,0.3,1) 0.5s forwards;
+  }
+  @keyframes splashReveal {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .splash-kicker {
+    font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase;
+    color: #52b788; font-weight: 600; margin-bottom: 16px;
+    opacity: 0; animation: sFade 0.5s ease 1s forwards;
+  }
+  @keyframes sFade { to { opacity: 1; } }
+  @keyframes fadeIn { to { opacity: 1; } }
+  #splash h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.6rem, 6vw, 4rem);
+    line-height: 1.05; letter-spacing: -1px;
+    color: #ffffff; margin-bottom: 20px;
+  }
+  .splash-bar {
+    width: 0; height: 1px; background: #52b788;
+    margin: 0 auto 20px; border-radius: 1px;
+    animation: barGrow 0.6s ease 1s forwards;
+  }
+  @keyframes barGrow { to { width: 40px; } }
+  .splash-sub {
+    font-size: 0.88rem; color: rgba(255,255,255,0.35); letter-spacing: 0.05em;
+    opacity: 0; animation: sFade 0.5s ease 1.3s forwards;
+  }
+  .splash-tap {
+    margin-top: 40px; font-size: 0.65rem;
+    letter-spacing: 0.2em; text-transform: uppercase;
+    color: rgba(255,255,255,0.2);
+    opacity: 0; animation: sFade 0.5s ease 2s forwards;
+  }
+
+  
+  main {
+    max-width: 780px; margin: 0 auto; padding: 2rem 1.5rem 4rem;
+    opacity: 0; animation: fadeUp 0.7s ease 4.4s forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  header { text-align: center; margin-bottom: 2.5rem; }
+  header h1 { font-family: 'DM Serif Display', serif; font-size: 2.2rem; color: var(--green); margin-bottom: 4px; }
+  header p { color: var(--gray); font-size: 0.95rem; }
+
+ 
+  .section {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem;
+  }
+  .section-title {
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--green); margin-bottom: 1rem;
+  }
+
+ 
+  .row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 160px; }
+  .field label { font-size: 0.8rem; color: var(--gray); font-weight: 500; }
+  input[type="number"], input[type="text"], select {
+    width: 100%; padding: 9px 12px;
+    border: 1px solid var(--border); border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    background: #fff; color: var(--dark);
+    outline: none; transition: border-color 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--green-light); }
+
+  
+  .checks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .check-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border: 1px solid var(--border);
+    border-radius: 20px; cursor: pointer; font-size: 0.85rem;
+    transition: all 0.2s; user-select: none; background: #fff;
+  }
+  .check-pill input { display: none; }
+  .check-pill:has(input:checked) { background: var(--green-pale); border-color: var(--green-light); color: var(--green); }
+  .check-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; transition: background 0.2s; }
+  .check-pill:has(input:checked) .dot { background: var(--green); }
+
+  
+  .btn {
+    width: 100%; padding: 14px; background: var(--green); color: #fff;
+    border: none; border-radius: 12px;
+    font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: background 0.2s, transform 0.1s; margin-top: 1.5rem;
+  }
+  .btn:hover  { background: #245a41; }
+  .btn:active { transform: scale(0.99); }
+
+  
+  #result { display: none; margin-top: 1.5rem; }
+
+  
+  .card-wrap { perspective: 1200px; min-height: 500px; }
+  .flip-card {
+    position: relative; width: 100%; min-height: 500px;
+    transform-style: preserve-3d;
+    transition: transform 0.75s cubic-bezier(0.4,0.2,0.2,1);
+  }
+  .flip-card.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    border-radius: 20px; overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.10);
+  }
+
+  
+  .card-front { background: var(--card-bg); display: flex; flex-direction: column; border: 1px solid var(--border); }
+  .card-img-wrap { position: relative; flex-shrink: 0; height: 210px; overflow: hidden; }
+  .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card-img-overlay {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 80px;
+    background: linear-gradient(to top, rgba(0,0,0,0.55), transparent);
+  }
+  .card-img-badge {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(0,0,0,0.45); backdrop-filter: blur(6px);
+    color: #fff; font-size: 0.7rem; font-weight: 600;
+    padding: 4px 10px; border-radius: 20px; letter-spacing: 0.04em;
+  }
+  .card-front-body { padding: 1.1rem 1.25rem; flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+  .meal-name { font-family: 'DM Serif Display', serif; font-size: 1.35rem; color: var(--dark); line-height: 1.2; }
+  .meal-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+  .tag { padding: 3px 9px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.02em; background: var(--green-pale); color: var(--green); }
+  .tag.amber  { background: #fef3c7; color: #92400e; }
+  .tag.red    { background: #fff0f0; color: #b91c1c; }
+  .tag.blue   { background: #eff6ff; color: #1d4ed8; }
+  .tag.purple { background: #f5f3ff; color: #6d28d9; }
+  .ingr-label { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gray); }
+  .ingr-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ingr-chip { background: #f3f4f6; color: #374151; font-size: 0.72rem; padding: 3px 8px; border-radius: 6px; border: 1px solid #e5e7eb; }
+
+  
+  .card-back {
+    background: #0d2018; transform: rotateY(180deg);
+    color: #fff; display: flex; flex-direction: column; overflow: auto;
+  }
+  .back-header { padding: 1.1rem 1.25rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
+  .back-header h3 { font-family: 'DM Serif Display', serif; font-size: 1.2rem; color: #fff; margin-bottom: 6px; }
+  .dietary-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .dietary-tag { font-size: 0.68rem; font-weight: 600; padding: 3px 9px; border-radius: 20px; border: 1px solid rgba(82,183,136,0.4); color: #52b788; letter-spacing: 0.03em; }
+
+  
+  .nutr-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: rgba(255,255,255,0.06); flex-shrink: 0; }
+  .nutr-cell { background: #0d2018; padding: 8px 6px; text-align: center; }
+  .nutr-val { font-size: 0.95rem; font-weight: 600; color: #fff; }
+  .nutr-lbl { font-size: 0.6rem; opacity: 0.5; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  
+  .gi-row { display: flex; gap: 8px; padding: 8px 1.25rem; background: rgba(255,255,255,0.04); flex-shrink: 0; }
+  .gi-pill { flex: 1; text-align: center; background: rgba(82,183,136,0.12); border-radius: 8px; padding: 6px 4px; }
+  .gi-val { font-size: 0.85rem; font-weight: 600; color: #52b788; }
+  .gi-lbl { font-size: 0.58rem; opacity: 0.5; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 1px; }
+
+  
+  .bs-indicator {
+    display: none; align-items: center; gap: 10px;
+    margin: 0 1.25rem 6px; padding: 9px 12px;
+    border-radius: 9px; border: 1px solid transparent;
+    flex-shrink: 0; transition: all 0.3s;
+  }
+  .bs-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .bs-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+  .bs-sub { font-size: 0.65rem; color: rgba(255,255,255,0.45); margin-top: 2px; }
+
+  /* RECIPE STEPS */
+  .recipe-section {
+    padding: 0.9rem 1.25rem 1.1rem;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+  }
+  .recipe-label {
+    font-size: 0.62rem; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: rgba(82,183,136,0.8);
+    margin-bottom: 0.65rem;
+  }
+  .recipe-steps { display: flex; flex-direction: column; gap: 7px; }
+  .recipe-step { display: flex; gap: 10px; align-items: flex-start; }
+  .step-num {
+    flex-shrink: 0; width: 20px; height: 20px;
+    background: rgba(82,183,136,0.18); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.62rem; font-weight: 700; color: #52b788;
+  }
+  .step-text { font-size: 0.78rem; color: rgba(255,255,255,0.72); line-height: 1.5; padding-top: 2px; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  
+  #pref-notice {
+    display: none; margin-top: 1.25rem;
+    background: #fff8ed; border: 1px solid #fcd9a0;
+    border-radius: 14px; padding: 1rem 1.25rem;
+  }
+  .pref-notice-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .pref-notice-icon { font-size: 1.1rem; flex-shrink: 0; }
+  .pref-notice-title { font-size: 0.8rem; font-weight: 600; color: #92400e; }
+  .pref-notice-body { font-size: 0.8rem; color: #78350f; line-height: 1.5; }
+
+  
+  .flip-hint { text-align: center; margin-top: 0.6rem; font-size: 0.75rem; color: var(--gray); }
+
+  
+  .btn-outline {
+    width: 100%; padding: 11px; background: transparent; color: var(--green);
+    border: 1.5px solid var(--green-light); border-radius: 12px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; transition: background 0.2s; margin-top: 10px;
+  }
+  .btn-outline:hover { background: var(--green-pale); }
+
+  
+  #no-meal {
+    display: none; text-align: center; padding: 2rem;
+    background: #fff3f0; border: 1px solid #fecaca;
+    border-radius: 16px; color: #b91c1c; font-size: 0.9rem; margin-top: 1.5rem;
+  }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <canvas id="splash-canvas"></canvas>
+  <div class="splash-inner">
+    <div class="splash-kicker">Personalized nutrition</div>
+    <h1>Smart Meal<br>Planner</h1>
+    <div class="splash-bar"></div>
+    <div class="splash-sub">Eat well. Feel great. Every day.</div>
+    <div class="splash-tap">Tap anywhere to begin</div>
+  </div>
+</div>
+
+<main>
+  <header>
+    <h1>Smart Meal Planner</h1>
+    <p>Fill in your details to get a personalized meal recommendation</p>
+  </header>
+
+ 
+  <div class="section">
+    <div class="section-title">Diet type</div>
+    <div class="row">
+      <div class="field">
+        <label>Diet</label>
+        <select id="diet">
+          <option value="any">No preference</option>
+          <option value="vegan">Vegan only</option>
+          <option value="vegetarian">Vegetarian</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Meal type</label>
+        <select id="mealType">
+          <option value="breakfast">Breakfast</option>
+          <option value="lunch">Lunch</option>
+          <option value="dinner">Dinner</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+ 
+  <div class="section">
+    <div class="section-title">Personal information</div>
+    <div class="row">
+      <div class="field"><label>Age</label><input type="number" id="age" placeholder="e.g. 35" min="1" max="120"></div>
+      <div class="field"><label>Weight (lbs)</label><input type="number" id="weight" placeholder="e.g. 160" min="50" max="500"></div>
+      <div class="field"><label>Height (ft)</label><input type="number" id="height" placeholder="e.g. 5.8" step="0.1" min="3" max="8"></div>
+      <div class="field">
+        <label>Gender</label>
+        <select id="gender"><option>Male</option><option>Female</option><option>Other</option></select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="field">
+        <label>Activity level</label>
+        <select id="activity">
+          <option value="sedentary">Sedentary</option>
+          <option value="light">Lightly active</option>
+          <option value="moderate">Moderately active</option>
+          <option value="active">Active</option>
+          <option value="very">Very active</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Cooking skill</label>
+        <select id="skill">
+          <option value="beginner">Beginner</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+        </select>
+      </div>
+      <div class="field"><label>Max cook time (min)</label><input type="number" id="cookTime" placeholder="e.g. 30" min="5" max="180"></div>
+    </div>
+  </div>
+
+  
+  <div class="section">
+    <div class="section-title">Health goals</div>
+    <div class="checks">
+      <label class="check-pill"><input type="checkbox" id="diabetes"><span class="dot"></span>Diabetes — low sugar only</label>
+      <label class="check-pill"><input type="checkbox" id="heart"><span class="dot"></span>Heart disease — low fat only</label>
+      <label class="check-pill"><input type="checkbox" id="hypertension"><span class="dot"></span>Hypertension — low sodium only</label>
+    </div>
+  </div>
+
+ 
+  <div class="section">
+    <div class="section-title">Allergies</div>
+    <div class="checks">
+      <label class="check-pill"><input type="checkbox" id="nuts"><span class="dot"></span>Nuts</label>
+      <label class="check-pill"><input type="checkbox" id="dairy"><span class="dot"></span>Dairy</label>
+      <label class="check-pill"><input type="checkbox" id="gluten"><span class="dot"></span>Gluten</label>
+      <label class="check-pill"><input type="checkbox" id="shellfish"><span class="dot"></span>Shellfish</label>
+      <label class="check-pill"><input type="checkbox" id="soy"><span class="dot"></span>Soy</label>
+      <label class="check-pill"><input type="checkbox" id="eggs"><span class="dot"></span>Eggs</label>
+      <label class="check-pill"><input type="checkbox" id="fish"><span class="dot"></span>Fish</label>
+      <label class="check-pill"><input type="checkbox" id="sesame"><span class="dot"></span>Sesame</label>
+      <label class="check-pill"><input type="checkbox" id="wheat"><span class="dot"></span>Wheat</label>
+    </div>
+  </div>
+
+  
+  <div class="section">
+    <div class="section-title">Preferences</div>
+    <div class="row">
+      <div class="field"><label>Preferred cuisines</label><input type="text" id="cuisine" placeholder="e.g. Italian, Mexican"></div>
+      <div class="field"><label>Likes</label><input type="text" id="likes" placeholder="e.g. chicken, rice"></div>
+      <div class="field"><label>Dislikes</label><input type="text" id="dislikes" placeholder="e.g. broccoli, tofu"></div>
+    </div>
+  </div>
+
+  <button class="btn" onclick="generateMeal()">Generate my meal plan</button>
+
+ 
+  <div id="pref-notice">
+    <div class="pref-notice-top">
+      <span class="pref-notice-icon">💡</span>
+      <span class="pref-notice-title" id="pref-notice-title">Preference not found in our list</span>
+    </div>
+    <div class="pref-notice-body" id="pref-notice-body"></div>
+  </div>
+
+  
+  <div id="result">
+    <div class="card-wrap" onclick="toggleFlip()">
+      <div class="flip-card" id="flipCard">
+
+        
+        <div class="card-face card-front">
+          <div class="card-img-wrap">
+            <img id="mealImg" src="" alt="meal photo">
+            <div class="card-img-overlay"></div>
+            <div class="card-img-badge" id="mealBadge">—</div>
+          </div>
+          <div class="card-front-body">
+            <div class="meal-name" id="mealName">—</div>
+            <div class="meal-tags" id="mealTags"></div>
+            <div class="ingr-label">Ingredients</div>
+            <div class="ingr-chips" id="mealChips"></div>
+          </div>
+        </div>
+
+       
+        <div class="card-face card-back">
+          <div class="back-header">
+            <h3 id="backName">—</h3>
+            <div class="dietary-tags" id="dietaryTags"></div>
+          </div>
+          <div class="nutr-grid">
+            <div class="nutr-cell"><div class="nutr-val" id="nCal">—</div><div class="nutr-lbl">Calories</div></div>
+            <div class="nutr-cell"><div class="nutr-val" id="nCarb">—</div><div class="nutr-lbl">Carbs</div></div>
+            <div class="nutr-cell"><div class="nutr-val" id="nProt">—</div><div class="nutr-lbl">Protein</div></div>
+            <div class="nutr-cell"><div class="nutr-val" id="nFat">—</div><div class="nutr-lbl">Fat</div></div>
+            <div class="nutr-cell"><div class="nutr-val" id="nSugar">—</div><div class="nutr-lbl">Sugar</div></div>
+            <div class="nutr-cell"><div class="nutr-val" id="nFiber">—</div><div class="nutr-lbl">Fiber</div></div>
+            <div class="nutr-cell"><div class="nutr-val" id="nSodium">—</div><div class="nutr-lbl">Sodium</div></div>
+            <div class="nutr-cell"><div class="nutr-val" id="nTime">—</div><div class="nutr-lbl">Cook time</div></div>
+          </div>
+          <div class="gi-row">
+            <div class="gi-pill"><div class="gi-val" id="nGI">—</div><div class="gi-lbl">Glycemic Index</div></div>
+            <div class="gi-pill"><div class="gi-val" id="nGL">—</div><div class="gi-lbl">Glycemic Load</div></div>
+          </div>
+          <div class="bs-indicator" id="bsIndicator">
+            <div class="bs-dot" id="bsDot"></div>
+            <div>
+              <div class="bs-label" id="bsLabel"></div>
+              <div class="bs-sub" id="bsSub"></div>
+            </div>
+          </div>
+         
+          <div class="recipe-section">
+            <div class="recipe-label">How to make it</div>
+            <div class="recipe-steps" id="recipeSteps"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <p class="flip-hint">Tap the card to flip for nutrition &amp; cooking steps</p>
+    <button class="btn-outline" onclick="generateMeal()">Try another meal</button>
+  </div>
+
+  <div id="no-meal">No meal matched your filters. Try relaxing some restrictions.</div>
+</main>
+
+<script>
+let meals = [];
+let lastMeal = null;
+
+function loadMeals() {
+  meals = [
+    {
+      name: "Mediterranean Chickpea Salad",
+      img: "TMD-Chickpea-Salad-Leads-01-Angle-Horizontal.jpg",
+      cuisine: "Mediterranean", mealType: "lunch", difficulty: "Easy", time: 10,
+      ingredients: "2 cups arugula, 1 cup chickpeas, 1/2 cucumber diced, 1 medium tomato diced, 1/2 red onion chopped, 2 tbsp parsley, 1 tbsp lemon juice, 1 tbsp olive oil, 2 tbsp feta cheese (optional), salt and pepper",
+      allergens: ["dairy"], diet: "vegetarian",
+      calories: 115, carbs: "11.5g", protein: "3.5g", fat: "6.5g", sugar: "5g", fiber: "3.5g", sodium: "290mg",
+      gi: "~28 (low)", gl: "~8 (low)", dietary: "Vegetarian, High-fiber, Gluten-free",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["In a medium mixing bowl, combine the chickpeas, cucumber, tomato, red onion, parsley, and arugula.", "Drizzle the lemon juice and olive oil over the salad.", "Toss until all ingredients are evenly coated.", "Sprinkle feta cheese on top if desired.", "Season with salt and pepper.", "Serve chilled or immediately."]
+    },
+    {
+      name: "Turkey & Spinach Lettuce Wraps",
+      cuisine: "American", mealType: "lunch", difficulty: "Easy", time: 10,
+      ingredients: "4 romaine lettuce leaves, 4 slices turkey breast, 1 cup spinach, 1/2 avocado sliced, 1 tomato sliced, 1 tbsp mustard",
+      allergens: [], diet: "any",
+      calories: 230, carbs: "6g", protein: "25g", fat: "11g", sugar: "2g", fiber: "3g", sodium: "410mg",
+      gi: "~15 (very low)", gl: "~2 (very low)", dietary: "Low-carb, Gluten-free, Dairy-free",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Wash and dry the romaine lettuce leaves.", "Lay each leaf flat on a plate.", "Spread a small amount of mustard down the center of each lettuce leaf.", "Layer turkey slices, spinach, avocado, and tomato.", "Roll or fold the lettuce around the filling like a wrap."]
+    },
+    {
+      name: "Quinoa & Veggie Buddha Bowl",
+      cuisine: "Modern Healthy", mealType: "lunch", difficulty: "Medium", time: 30,
+      ingredients: "1 cup cooked quinoa, 1/2 cup chickpeas, 1 cup spinach, 1/2 cup shredded carrots, 1/2 cup shredded red cabbage, 1/2 avocado sliced, 1 tbsp olive oil, 1 tbsp lemon juice, 1 tbsp tahini",
+      allergens: ["sesame"], diet: "vegan",
+      calories: 410, carbs: "43g", protein: "13g", fat: "19g", sugar: "5g", fiber: "10g", sodium: "190mg",
+      gi: "~35 (low)", gl: "~12 (moderate)", dietary: "Vegan, High-fiber, Gluten-free",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Cook quinoa according to package directions and allow it to cool slightly.", "In a bowl, place quinoa as the base.", "Arrange chickpeas, spinach, carrots, cabbage, and avocado on top.", "In a small bowl, whisk together olive oil, lemon juice, and tahini.", "Drizzle dressing over the bowl.", "Serve fresh."]
+    },
+    {
+      name: "Shrimp Cauliflower Fried Rice",
+      cuisine: "Asian", mealType: "dinner", difficulty: "Easy", time: 20,
+      ingredients: "2 cups cauliflower rice, 1/2 lb shrimp peeled and deveined, 1/4 cup peas, 1/4 cup diced carrots, 2 garlic cloves minced, 2 eggs beaten, 2 tbsp green onion, 1 tbsp low-sodium soy sauce, 1 tsp sesame oil",
+      allergens: ["shellfish", "eggs", "soy", "sesame"], diet: "any",
+      calories: 290, carbs: "15g", protein: "28g", fat: "12g", sugar: "4g", fiber: "6g", sodium: "480mg",
+      gi: "~25 (low)", gl: "~8", dietary: "Low-carb, High-protein",
+      fatLevel: "low", sodiumLevel: "medium", sugarLevel: "low",
+      steps: ["Heat sesame oil in a skillet over medium heat.", "Add garlic, shrimp, peas, and carrots. Cook for 3–4 minutes.", "Push shrimp mixture to one side and scramble eggs on the side of the pan.", "Add cauliflower rice and soy sauce.", "Stir everything and cook another 4–5 minutes.", "Top with green onions and serve."]
+    },
+    {
+      name: "Apple Cinnamon Cottage Cheese Bowl",
+      img: "Apple-Cinnamon-Cottage-Cheese-Breakfast-Bowl.jpg",
+      cuisine: "American", mealType: "breakfast", difficulty: "Very Easy", time: 5,
+      ingredients: "1 cup cottage cheese, 1 diced apple, 1/2 tsp cinnamon, 1 tbsp chia seeds, 1 tsp sugar-free maple syrup",
+      allergens: ["dairy"], diet: "vegetarian",
+      calories: 220, carbs: "16g", protein: "19g", fat: "8g", sugar: "10g", fiber: "3g", sodium: "340mg",
+      gi: "~32 (low)", gl: "~5 (low)", dietary: "High-protein, Vegetarian",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "medium",
+      steps: ["Spoon cottage cheese into a bowl.", "Add diced apple on top.", "Sprinkle with cinnamon and chia seeds.", "Drizzle lightly with sugar-free syrup and serve chilled."]
+    },
+    {
+      name: "Spinach & Mushroom Egg Scramble",
+      cuisine: "American", mealType: "breakfast", difficulty: "Easy", time: 12,
+      ingredients: "3 eggs, 1 cup spinach, 1/2 cup sliced mushrooms, 1 tsp olive oil, garlic powder, pepper",
+      allergens: ["eggs"], diet: "vegetarian",
+      calories: 215, carbs: "4g", protein: "16g", fat: "15g", sugar: "2g", fiber: "2g", sodium: "180mg",
+      gi: "~10 (very low)", gl: "~1", dietary: "Low-carb, High-protein, Gluten-free",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Heat olive oil in skillet.", "Sauté mushrooms for 2 minutes, then add spinach until wilted.", "Beat eggs and pour into pan.", "Season with garlic powder and pepper.", "Stir gently until eggs are cooked."]
+    },
+    {
+      name: "Beef & Broccoli Stir Fry",
+      img: "2612101_QFSGr_Skillet_Beef_Broccoli_259-7c55762848914163ba7af09e1e2ac862.jpg",
+      cuisine: "Asian", mealType: "dinner", difficulty: "Medium", time: 20,
+      ingredients: "1/2 lb lean beef strips, 2 cups broccoli florets, 2 garlic cloves minced, 1 tsp ginger grated, 1 tbsp low-sodium soy sauce, 1 tsp sesame oil",
+      allergens: ["soy", "sesame"], diet: "any",
+      calories: 460, carbs: "16g", protein: "39g", fat: "24g", sugar: "4g", fiber: "4g", sodium: "610mg",
+      gi: "~20 (very low)", gl: "~3", dietary: "High-protein, Low-carb",
+      fatLevel: "medium", sodiumLevel: "high", sugarLevel: "low",
+      steps: ["Heat sesame oil in wok.", "Brown beef strips.", "Add garlic, ginger, and broccoli.", "Stir in soy sauce and cook until broccoli is tender and beef is fully cooked."]
+    },
+    {
+      name: "Herb-Roasted Chicken with Green Beans",
+      img: "2020_07_07_herb_roasted_chicken_with_spring_veggies_1.jpg",
+      cuisine: "American", mealType: "dinner", difficulty: "Easy", time: 35,
+      ingredients: "1 chicken breast, 1 tbsp olive oil, 1/2 tsp rosemary, 1/2 tsp thyme, 1 garlic clove minced, salt, pepper, 1 cup green beans, 1 tbsp lemon juice",
+      allergens: [], diet: "any",
+      calories: 415, carbs: "7g", protein: "47g", fat: "21g", sugar: "3g", fiber: "3g", sodium: "330mg",
+      gi: "~10 (very low)", gl: "~1", dietary: "Gluten-free, Low-carb, High-protein",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Preheat oven to 400°F.", "Rub chicken with olive oil and seasonings.", "Place chicken and green beans on baking tray. Drizzle beans with lemon juice.", "Roast for 25 minutes and serve warm."]
+    },
+    {
+      name: "Veggie Omelette with Avocado",
+      cuisine: "American", mealType: "breakfast", difficulty: "Easy", time: 11,
+      ingredients: "2 eggs, 1/4 cup diced bell peppers, 2 tbsp chopped onion, 1/2 cup spinach, 1/4 cup diced tomatoes, salt, pepper, 1/4 avocado sliced",
+      allergens: ["eggs"], diet: "vegetarian",
+      calories: 370, carbs: "9g", protein: "23g", fat: "27g", sugar: "3g", fiber: "5g", sodium: "240mg",
+      gi: "~10 (very low)", gl: "~1", dietary: "Low-carb, Gluten-free",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Beat eggs with salt and pepper.", "Sauté vegetables lightly in skillet.", "Pour eggs over vegetables and cook until set.", "Fold omelette and serve with avocado slices."]
+    },
+    {
+      name: "Zucchini Noodles with Pesto & Cherry Tomatoes",
+      cuisine: "Italian", mealType: "lunch", difficulty: "Medium", time: 15,
+      ingredients: "2 cups zucchini noodles, 1 tbsp basil pesto, 1/2 cup cherry tomatoes halved, 1 tsp olive oil, 1 tbsp parmesan cheese, 1 garlic clove minced",
+      allergens: ["dairy"], diet: "vegetarian",
+      calories: 315, carbs: "13g", protein: "10g", fat: "25g", sugar: "6g", fiber: "3g", sodium: "270mg",
+      gi: "~15 (very low)", gl: "~2", dietary: "Low-carb, Gluten-free, Vegetarian",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Heat olive oil in skillet.", "Add garlic and tomatoes.", "Stir in zucchini noodles and cook 3 minutes.", "Mix in pesto, top with parmesan, and serve."]
+    },
+    {
+      name: "Baked Cod with Lemon and Asparagus",
+      cuisine: "Mediterranean", mealType: "dinner", difficulty: "Easy", time: 30,
+      ingredients: "5 oz cod fillet, 1 cup asparagus, 2 tsp olive oil, 1 garlic clove minced, 1 tbsp lemon juice, black pepper, light salt",
+      allergens: ["fish"], diet: "any",
+      calories: 345, carbs: "5g", protein: "39g", fat: "17g", sugar: "2g", fiber: "3g", sodium: "310mg",
+      gi: "~15 (very low)", gl: "~1", dietary: "Low-carb, Gluten-free, High-protein",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Preheat oven to 400°F.", "Place cod and asparagus on baking sheet.", "Drizzle with olive oil and lemon juice, season with garlic, pepper, and light salt.", "Bake for 18–20 minutes and serve."]
+    },
+    {
+      name: "Spaghetti Squash with Marinara & Turkey Meatballs",
+      cuisine: "Italian", mealType: "dinner", difficulty: "Medium", time: 45,
+      ingredients: "1.5 cups roasted spaghetti squash, 4 oz lean ground turkey, 1 egg white, 2 tbsp gluten-free breadcrumbs, 1/3 cup low-sugar marinara sauce, 1 garlic clove minced, 1 tsp basil, 1 tsp olive oil",
+      allergens: ["eggs", "gluten"], diet: "any",
+      calories: 470, carbs: "26g", protein: "41g", fat: "21g", sugar: "8g", fiber: "7g", sodium: "530mg",
+      gi: "~38 (low)", gl: "~10", dietary: "Low-carb, High-protein, Gluten-free option",
+      fatLevel: "medium", sodiumLevel: "medium", sugarLevel: "low",
+      steps: ["Roast spaghetti squash until tender and scrape strands with fork.", "Mix turkey, egg white, breadcrumbs, garlic, and basil; form meatballs and cook thoroughly.", "Warm marinara sauce.", "Serve meatballs and marinara over squash."]
+    },
+    {
+      name: "Greek Yogurt Berry Bowl",
+      cuisine: "Mediterranean", mealType: "breakfast", difficulty: "Easy", time: 5,
+      ingredients: "3/4 cup plain nonfat Greek yogurt, 1/4 cup blueberries, 1/4 cup sliced strawberries, 2 tbsp raspberries, 1 tsp chia seeds, 1 tsp flaxseeds, 1 tsp honey, 1 tbsp sliced almonds, 1 tbsp low-sugar granola",
+      allergens: ["dairy", "nuts"], diet: "vegetarian",
+      calories: 275, carbs: "19g", protein: "19g", fat: "9g", sugar: "11g", fiber: "4g", sodium: "115mg",
+      gi: "~30 (low)", gl: "~6", dietary: "High-protein, Vegetarian",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "medium",
+      steps: ["Add Greek yogurt to bowl.", "Top with berries, chia, flax, almonds, and granola.", "Drizzle lightly with honey and serve chilled."]
+    },
+    {
+      name: "Avocado Toast with Eggs",
+      cuisine: "American", mealType: "breakfast", difficulty: "Easy", time: 10,
+      ingredients: "1 slice whole grain bread, 1/4 avocado mashed, 2 eggs, 1 tsp olive oil, chili flakes, salt, pepper, lemon squeeze",
+      allergens: ["eggs", "wheat"], diet: "vegetarian",
+      calories: 360, carbs: "32g", protein: "17g", fat: "19g", sugar: "3g", fiber: "6g", sodium: "290mg",
+      gi: "~40 (low)", gl: "~10", dietary: "Vegetarian, High-fiber",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Toast bread.", "Mash avocado with lemon, salt, and pepper and spread on toast.", "Cook eggs to preference and place on top.", "Finish with chili flakes."]
+    },
+    {
+      name: "Lentil Soup",
+      cuisine: "Mediterranean", mealType: "lunch", difficulty: "Easy", time: 30,
+      ingredients: "3/4 cup cooked lentils, 1/4 cup diced carrots, 1/4 cup diced celery, 2 tbsp onion, 1 garlic clove minced, 1.5 cups low-sodium vegetable broth, 1 tsp olive oil, cumin, turmeric, bay leaf",
+      allergens: [], diet: "vegan",
+      calories: 315, carbs: "44g", protein: "18g", fat: "5g", sugar: "4g", fiber: "12g", sodium: "210mg",
+      gi: "~30 (low)", gl: "~10", dietary: "Vegan, High-fiber",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Heat olive oil in pot and sauté onion, garlic, carrots, and celery.", "Add lentils, broth, and spices.", "Simmer 20 minutes until vegetables are tender.", "Remove bay leaf and serve."]
+    },
+    {
+      name: "Chicken Quinoa Bowl",
+      cuisine: "Mediterranean", mealType: "lunch", difficulty: "Medium", time: 25,
+      ingredients: "4 oz grilled chicken breast, 1/2 cup cooked quinoa, 1/2 cup roasted broccoli, 1/4 cup carrots, 1/4 cup bell peppers, 2 tsp olive oil, garlic, lemon",
+      allergens: [], diet: "any",
+      calories: 485, carbs: "38g", protein: "36g", fat: "16g", sugar: "5g", fiber: "8g", sodium: "360mg",
+      gi: "~35 (low)", gl: "~12", dietary: "High-protein",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Grill seasoned chicken breast until fully cooked.", "Roast vegetables lightly with olive oil.", "Add quinoa to bowl, top with chicken and vegetables, finish with lemon."]
+    },
+    {
+      name: "Egg White Veggie Wrap",
+      cuisine: "American", mealType: "breakfast", difficulty: "Easy", time: 10,
+      ingredients: "4 egg whites, 1/2 cup spinach, 1/4 cup diced bell peppers, 2 tbsp onions, 1 small whole wheat tortilla, 1 tsp olive oil, salt, pepper",
+      allergens: ["eggs", "wheat"], diet: "vegetarian",
+      calories: 245, carbs: "18g", protein: "18g", fat: "6g", sugar: "2g", fiber: "4g", sodium: "310mg",
+      gi: "~30 (low)", gl: "~5", dietary: "Vegetarian, Low-fat, High-protein",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Sauté vegetables in olive oil.", "Add egg whites and scramble until cooked.", "Spoon mixture into warmed tortilla, wrap tightly, and serve."]
+    },
+    {
+      name: "Chickpea Avocado Wrap",
+      cuisine: "Mediterranean", mealType: "lunch", difficulty: "Easy", time: 15,
+      ingredients: "1/2 cup chickpeas, 1/4 avocado mashed, lettuce, tomato slices, cucumber slices, 1 small whole wheat wrap, 1 tsp lemon juice, 1 tsp olive oil",
+      allergens: ["wheat"], diet: "vegan",
+      calories: 395, carbs: "48g", protein: "13g", fat: "15g", sugar: "5g", fiber: "10g", sodium: "330mg",
+      gi: "~35 (low)", gl: "~13", dietary: "Vegan, High-fiber",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Lightly mash chickpeas and avocado with lemon juice.", "Spread onto whole wheat wrap.", "Add lettuce, tomato, and cucumber.", "Roll tightly and slice in half."]
+    },
+    {
+      name: "Tofu Buddha Bowl",
+      cuisine: "Mediterranean", mealType: "lunch", difficulty: "Medium", time: 25,
+      ingredients: "4 oz firm tofu, 1/2 cup cooked quinoa, 1 cup kale, 1/4 cup shredded carrots, 1/4 cup red cabbage, 1/4 avocado, 1 tsp sesame seeds, 2 tsp tahini, 1 tsp low-sodium soy sauce",
+      allergens: ["soy", "sesame"], diet: "vegan",
+      calories: 455, carbs: "48g", protein: "21g", fat: "17g", sugar: "5g", fiber: "10g", sodium: "340mg",
+      gi: "~35 (low)", gl: "~12", dietary: "Vegan, High-fiber",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Pan-sear tofu until golden.", "Place quinoa in bowl and top with kale, carrots, cabbage, avocado, and tofu.", "Mix tahini with soy sauce and drizzle over bowl."]
+    },
+    {
+      name: "Egg & Turkey Breakfast Bowl",
+      cuisine: "American", mealType: "breakfast", difficulty: "Easy", time: 12,
+      ingredients: "2 eggs, 2 oz turkey sausage, 1/2 cup spinach, 1/4 avocado, 1/3 cup roasted sweet potato cubes, 1 tsp olive oil, pepper",
+      allergens: ["eggs"], diet: "any",
+      calories: 345, carbs: "7g", protein: "31g", fat: "23g", sugar: "2g", fiber: "3g", sodium: "290mg",
+      gi: "~10 (very low)", gl: "~1", dietary: "High-protein, Low-carb",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Roast sweet potato cubes until tender.", "Cook turkey sausage in skillet, then add spinach until wilted.", "Scramble eggs separately.", "Assemble all ingredients in a bowl and top with avocado."]
+    },
+    {
+      name: "Zucchini Egg Muffins",
+      cuisine: "American", mealType: "breakfast", difficulty: "Easy", time: 20,
+      ingredients: "1/2 cup shredded zucchini, 3 egg whites, 2 tbsp reduced-fat cheddar cheese, 2 tbsp diced onions, 2 tbsp diced bell peppers, 1 tsp olive oil, garlic",
+      allergens: ["eggs", "dairy"], diet: "vegetarian",
+      calories: 275, carbs: "5g", protein: "21g", fat: "17g", sugar: "2g", fiber: "2g", sodium: "250mg",
+      gi: "~10 (very low)", gl: "~1", dietary: "Vegetarian, Low-carb, High-protein",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Preheat oven to 375°F.", "Mix zucchini, egg whites, cheese, onions, peppers, olive oil, and garlic.", "Pour into muffin tin and bake 15–18 minutes until set."]
+    },
+    {
+      name: "Beef Taco Bowl (No Rice)",
+      cuisine: "Mexican", mealType: "dinner", difficulty: "Medium", time: 25,
+      ingredients: "4 oz lean ground beef, 1 cup lettuce, 1/4 cup diced tomato, 1/4 avocado, 2 tbsp shredded cheese, 1 tbsp light sour cream, taco seasoning, lime wedge",
+      allergens: ["dairy"], diet: "any",
+      calories: 445, carbs: "12g", protein: "35g", fat: "27g", sugar: "3g", fiber: "5g", sodium: "510mg",
+      gi: "~20 (very low)", gl: "~3", dietary: "Low-carb, High-protein",
+      fatLevel: "high", sodiumLevel: "medium", sugarLevel: "low",
+      steps: ["Brown seasoned ground beef in skillet.", "Add lettuce to serving bowl and top with tomato, avocado, cheese, and sour cream.", "Spoon beef over bowl and finish with lime."]
+    },
+    {
+      name: "Chickpea Spinach Curry",
+      cuisine: "Indian", mealType: "dinner", difficulty: "Medium", time: 30,
+      ingredients: "3/4 cup chickpeas, 1 cup spinach, 1/4 cup diced onion, 1 garlic clove, 1 tsp ginger, 1/4 cup light coconut milk, curry powder, turmeric, cumin",
+      allergens: [], diet: "vegan",
+      calories: 430, carbs: "46g", protein: "17g", fat: "15g", sugar: "6g", fiber: "10g", sodium: "430mg",
+      gi: "~35 (low)", gl: "~14", dietary: "Vegan, High-fiber",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Sauté onion, garlic, and ginger in skillet.", "Add chickpeas, spices, and coconut milk.", "Simmer 10 minutes.", "Stir in spinach until wilted and serve warm."]
+    },
+    {
+      name: "Greek Chicken Bowl",
+      img: "27162_FGFsuperbowl_0359_4x3-2000-0d9e3c72fed441849ad7773bc9909306.jpg",
+      cuisine: "Mediterranean", mealType: "lunch", difficulty: "Medium", time: 25,
+      ingredients: "4 oz grilled chicken, 1/4 cup cucumber, 1/4 cup tomato, 4 olives sliced, 1 tbsp feta, 1/3 cup brown rice, 1 tbsp tzatziki sauce",
+      allergens: ["dairy"], diet: "any",
+      calories: 435, carbs: "17g", protein: "26g", fat: "23g", sugar: "3g", fiber: "4g", sodium: "460mg",
+      gi: "~20 (very low)", gl: "~4", dietary: "High-protein",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Grill chicken and slice.", "Add brown rice to bowl and top with cucumber, tomato, olives, feta, and chicken.", "Spoon tzatziki over top and serve."]
+    },
+    {
+      name: "Berry Protein Smoothie",
+      cuisine: "American", mealType: "breakfast", difficulty: "Easy", time: 5,
+      ingredients: "1/2 cup mixed berries, 1 scoop low-sugar protein powder, 3/4 cup unsweetened almond milk, 1/4 banana, 1 tsp peanut butter, 1 tsp chia seeds",
+      allergens: ["nuts"], diet: "vegetarian",
+      calories: 295, carbs: "24g", protein: "23g", fat: "9g", sugar: "10g", fiber: "4g", sodium: "180mg",
+      gi: "~30 (low)", gl: "~8", dietary: "Vegetarian, High-protein",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "medium",
+      steps: ["Add berries, protein powder, almond milk, banana, peanut butter, and chia seeds to blender.", "Blend until smooth and serve chilled."]
+    },
+    {
+      name: "Shrimp Avocado Salad",
+      cuisine: "Mediterranean", mealType: "lunch", difficulty: "Easy", time: 15,
+      ingredients: "4 oz cooked shrimp, 1/4 avocado, 2 cups mixed greens, 1/4 cup cherry tomatoes, 1/4 cucumber sliced, 2 tsp olive oil, 1 tbsp lime juice",
+      allergens: ["shellfish"], diet: "any",
+      calories: 375, carbs: "9g", protein: "31g", fat: "21g", sugar: "2g", fiber: "5g", sodium: "350mg",
+      gi: "~15 (very low)", gl: "~2", dietary: "Low-carb, High-protein",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Arrange greens, tomatoes, cucumber, avocado, and shrimp in bowl.", "Drizzle with olive oil and lime juice.", "Toss lightly and serve."]
+    },
+    {
+      name: "Turkey Zucchini Skillet",
+      cuisine: "American", mealType: "dinner", difficulty: "Easy", time: 20,
+      ingredients: "4 oz lean ground turkey, 1 cup diced zucchini, 2 tbsp onions, 1 garlic clove, 1/4 cup low-sugar tomato sauce, 1 tsp olive oil, Italian seasoning",
+      allergens: [], diet: "any",
+      calories: 355, carbs: "11g", protein: "33g", fat: "17g", sugar: "3g", fiber: "4g", sodium: "310mg",
+      gi: "~20 (very low)", gl: "~3", dietary: "Low-carb, High-protein",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Brown turkey in skillet with olive oil.", "Add onion, garlic, zucchini, and seasoning.", "Stir in tomato sauce and cook until zucchini softens."]
+    },
+    {
+      name: "Eggplant Tomato Bake",
+      img: "__opt__aboutcom__coeus__resources__content_migration__simply_recipes__uploads__2014__08__zucchini-eggplant-tomato-gratin-horiz-a-1600-f77a8289a55143e1b3e9648b2cc5ea56.jpg",
+      cuisine: "Mediterranean", mealType: "dinner", difficulty: "Medium", time: 35,
+      ingredients: "1 cup eggplant slices, 1/2 cup tomato slices, 2 tbsp mozzarella, 1 garlic clove, basil, 1 tsp olive oil, 1 tbsp parmesan",
+      allergens: ["dairy"], diet: "vegetarian",
+      calories: 340, carbs: "28g", protein: "8g", fat: "20g", sugar: "6g", fiber: "7g", sodium: "260mg",
+      gi: "~30 (low)", gl: "~10", dietary: "Vegetarian",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Layer eggplant and tomato slices in baking dish.", "Top with garlic, basil, mozzarella, parmesan, and olive oil.", "Bake at 400°F for 25 minutes until tender."]
+    },
+    {
+      name: "Chicken Stir Fry",
+      cuisine: "Asian", mealType: "dinner", difficulty: "Easy", time: 20,
+      ingredients: "4 oz chicken breast strips, 1 cup broccoli, 1/4 cup bell peppers, 1/4 cup carrots, 1 garlic clove, 1 tsp ginger, 1 tbsp low-sodium soy sauce, 1 tsp sesame oil",
+      allergens: ["soy", "sesame"], diet: "any",
+      calories: 390, carbs: "20g", protein: "34g", fat: "18g", sugar: "4g", fiber: "5g", sodium: "280mg",
+      gi: "~25 (low)", gl: "~6", dietary: "High-protein",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Heat sesame oil in skillet. Cook chicken until lightly browned.", "Add vegetables, garlic, and ginger.", "Stir in soy sauce and cook until vegetables are tender-crisp."]
+    },
+    {
+      name: "Avocado Chickpea Salad",
+      cuisine: "Mediterranean", mealType: "lunch", difficulty: "Easy", time: 10,
+      ingredients: "3/4 cup chickpeas, 1/4 avocado diced, 2 tbsp red onion, 1/4 cucumber diced, 1 tbsp parsley, 1 tbsp lemon juice, 2 tsp olive oil",
+      allergens: [], diet: "vegan",
+      calories: 410, carbs: "45g", protein: "14g", fat: "20g", sugar: "5g", fiber: "9g", sodium: "300mg",
+      gi: "~35 (low)", gl: "~12", dietary: "Vegan, High-fiber",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Combine chickpeas, avocado, onion, cucumber, and parsley in bowl.", "Drizzle with lemon juice and olive oil.", "Toss gently and serve fresh."]
+    },
+    {
+      name: "Cottage Cheese Veggie Bowl",
+      cuisine: "American", mealType: "breakfast", difficulty: "Easy", time: 5,
+      ingredients: "3/4 cup low-fat cottage cheese, 1/4 cup cucumber, 1/4 cup cherry tomatoes, 1/4 cup bell peppers, 1 tsp olive oil, black pepper",
+      allergens: ["dairy"], diet: "vegetarian",
+      calories: 250, carbs: "12g", protein: "22g", fat: "10g", sugar: "5g", fiber: "2g", sodium: "300mg",
+      gi: "~20 (very low)", gl: "~4", dietary: "Vegetarian, High-protein",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Add cottage cheese to bowl and top with cucumber, tomatoes, and bell peppers.", "Drizzle with olive oil, season with black pepper, and serve."]
+    },
+    {
+      name: "Grilled Tofu Salad",
+      cuisine: "Asian", mealType: "lunch", difficulty: "Medium", time: 20,
+      ingredients: "4 oz firm tofu, 2 cups mixed greens, 1/4 cup carrots, 1/4 cucumber, 1 tbsp sesame dressing, 1 tsp low-sodium soy sauce, 1 tsp sesame seeds",
+      allergens: ["soy", "sesame"], diet: "vegan",
+      calories: 350, carbs: "18g", protein: "20g", fat: "20g", sugar: "4g", fiber: "5g", sodium: "320mg",
+      gi: "~25 (low)", gl: "~5", dietary: "Vegan, High-protein",
+      fatLevel: "medium", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Grill tofu until golden.", "Arrange greens, carrots, cucumber, and tofu in bowl.", "Drizzle with sesame dressing and soy sauce, then top with sesame seeds."]
+    },
+    {
+      name: "Chicken Cauliflower Bowl",
+      cuisine: "American", mealType: "dinner", difficulty: "Easy", time: 25,
+      ingredients: "4 oz chicken breast, 1.5 cups cauliflower rice, 1/2 cup spinach, 1/4 cup bell peppers, 1 garlic clove, 2 tsp olive oil",
+      allergens: [], diet: "any",
+      calories: 400, carbs: "16g", protein: "35g", fat: "18g", sugar: "3g", fiber: "5g", sodium: "280mg",
+      gi: "~20 (very low)", gl: "~4", dietary: "Low-carb, High-protein",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Cook chicken until fully done and slice.", "Sauté cauliflower rice, spinach, peppers, and garlic in olive oil.", "Add chicken on top and serve warm."]
+    },
+    {
+      name: "Lentil Veggie Wrap",
+      cuisine: "Mediterranean", mealType: "lunch", difficulty: "Easy", time: 15,
+      ingredients: "1/2 cup cooked lentils, 1/2 cup spinach, 1/4 cup shredded carrots, 1/4 cucumber, 1 tbsp hummus, 1 small whole wheat wrap, 1 tsp olive oil",
+      allergens: ["wheat"], diet: "vegan",
+      calories: 390, carbs: "48g", protein: "18g", fat: "10g", sugar: "5g", fiber: "10g", sodium: "320mg",
+      gi: "~35 (low)", gl: "~13", dietary: "Vegan, High-fiber",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Spread hummus over whole wheat wrap.", "Add lentils, spinach, carrots, and cucumber.", "Drizzle lightly with olive oil, wrap tightly, and serve."]
+    },
+    {
+      name: "Protein Pancakes",
+      cuisine: "American", mealType: "breakfast", difficulty: "Medium", time: 20,
+      ingredients: "1/4 cup oats, 2 eggs, 1/2 scoop protein powder, 1/4 banana, 1/4 tsp baking powder, 1/4 cup unsweetened almond milk, cinnamon",
+      allergens: ["eggs", "wheat"], diet: "vegetarian",
+      calories: 360, carbs: "30g", protein: "25g", fat: "10g", sugar: "6g", fiber: "5g", sodium: "220mg",
+      gi: "~35 (low)", gl: "~10", dietary: "Vegetarian, High-protein",
+      fatLevel: "low", sodiumLevel: "low", sugarLevel: "low",
+      steps: ["Blend oats, eggs, protein powder, banana, baking powder, almond milk, and cinnamon until smooth.", "Pour batter onto heated skillet and cook pancakes until golden on both sides."]
+    }
+  ];
+}
+
+function toggleFlip() {
+  document.getElementById("flipCard").classList.toggle("flipped");
+}
+
+function renderBloodSugar(meal) {
+  const el  = document.getElementById("bsIndicator");
+  const dot = document.getElementById("bsDot");
+  const lbl = document.getElementById("bsLabel");
+  const sub = document.getElementById("bsSub");
+  const parseNum = s => { const m = (s||"").match(/\d+/); return m ? parseInt(m[0]) : 0; };
+  const gi = parseNum(meal.gi);
+  const gl = parseNum(meal.gl);
+  let level = "low";
+  if (gi >= 70 || gl >= 20) level = "high";
+  else if (gi >= 56 || gl >= 11) level = "medium";
+  const cfg = {
+    low:    { bg:"rgba(29,158,117,0.15)", border:"rgba(29,158,117,0.35)", dot:"#1D9E75", lblColor:"#5DCAA5", label:"Low blood sugar rise", sub:"Steady energy — unlikely to spike blood sugar" },
+    medium: { bg:"rgba(239,159,39,0.13)", border:"rgba(239,159,39,0.4)",  dot:"#EF9F27", lblColor:"#FAC775", label:"Moderate blood sugar rise", sub:"May cause a moderate glucose response" },
+    high:   { bg:"rgba(226,75,74,0.13)",  border:"rgba(226,75,74,0.4)",  dot:"#E24B4A", lblColor:"#F09595", label:"High blood sugar rise", sub:"Likely to cause a rapid blood sugar spike" },
+  }[level];
+  el.style.display     = "flex";
+  el.style.background  = cfg.bg;
+  el.style.borderColor = cfg.border;
+  dot.style.background = cfg.dot;
+  lbl.style.color      = cfg.lblColor;
+  lbl.textContent      = cfg.label;
+  sub.textContent      = cfg.sub;
+}
+
+function renderRecipeSteps(steps) {
+  const container = document.getElementById("recipeSteps");
+  container.innerHTML = "";
+  (steps || []).forEach((step, i) => {
+    const div = document.createElement("div");
+    div.className = "recipe-step";
+    div.innerHTML = `<div class="step-num">${i + 1}</div><div class="step-text">${step}</div>`;
+    container.appendChild(div);
+  });
+}
+
+function drawMealCanvas(wrap, meal) {
+  const mealVisuals = {
+    "mediterranean chickpea salad":  { emoji:"🥗", bg:["#3a7d4f","#1e4d2b"], accent:"#74c69d" },
+    "turkey & spinach lettuce wraps":{ emoji:"🥬", bg:["#2d6a2d","#1a3f1a"], accent:"#95d5b2" },
+    "quinoa & veggie buddha bowl":   { emoji:"🥣", bg:["#5c6d2e","#3a4520"], accent:"#aacc66" },
+    "shrimp cauliflower fried rice": { emoji:"🍤", bg:["#7a4419","#4a2a0e"], accent:"#f4a261" },
+    "apple cinnamon cottage cheese bowl":{ emoji:"🍎", bg:["#8b2e2e","#5c1e1e"], accent:"#f4a261" },
+    "spinach & mushroom egg scramble":{ emoji:"🍳", bg:["#5c4a1e","#3a2e10"], accent:"#e9c46a" },
+    "beef & broccoli stir fry":      { emoji:"🥩", bg:["#6b2d2d","#3d1a1a"], accent:"#f4a261" },
+    "herb-roasted chicken with green beans":{ emoji:"🍗", bg:["#7a5c1e","#4a3810"], accent:"#e9c46a" },
+    "veggie omelette with avocado":  { emoji:"🥑", bg:["#2d6a3f","#1a3f26"], accent:"#74c69d" },
+    "zucchini noodles with pesto & cherry tomatoes":{ emoji:"🍝", bg:["#4a6e2a","#2d4418"], accent:"#aacc66" },
+    "baked cod with lemon and asparagus":{ emoji:"🐟", bg:["#1a5c7a","#0e3a4a"], accent:"#48cae4" },
+    "spaghetti squash with marinara & turkey meatballs":{ emoji:"🍝", bg:["#8b2e1a","#5c1e10"], accent:"#f4a261" },
+    "greek yogurt berry bowl":       { emoji:"🫐", bg:["#3a2d6e","#22195c"], accent:"#9b72cf" },
+    "avocado toast with eggs":       { emoji:"🥑", bg:["#3a6e2a","#234418"], accent:"#74c69d" },
+    "lentil soup":                   { emoji:"🍲", bg:["#7a4a1a","#4a2e0e"], accent:"#e9c46a" },
+    "chicken quinoa bowl":           { emoji:"🍗", bg:["#6e5c2a","#433812"], accent:"#e9c46a" },
+    "egg white veggie wrap":         { emoji:"🌯", bg:["#4a6e3a","#2d4422"], accent:"#95d5b2" },
+    "chickpea avocado wrap":         { emoji:"🌯", bg:["#3a6e2d","#22441a"], accent:"#74c69d" },
+    "tofu buddha bowl":              { emoji:"🥢", bg:["#2d4a6e","#1a2e4a"], accent:"#48cae4" },
+    "egg & turkey breakfast bowl":   { emoji:"🍳", bg:["#6e3a2a","#4a2218"], accent:"#f4a261" },
+    "zucchini egg muffins":          { emoji:"🧁", bg:["#5c6e2a","#384418"], accent:"#aacc66" },
+    "beef taco bowl (no rice)":      { emoji:"🌮", bg:["#8b4a1a","#5c2e0e"], accent:"#f4a261" },
+    "chickpea spinach curry":        { emoji:"🍛", bg:["#8b6a1a","#5c440e"], accent:"#e9c46a" },
+    "greek chicken bowl":            { emoji:"🫙", bg:["#2a5c7a","#183a4a"], accent:"#48cae4" },
+    "berry protein smoothie":        { emoji:"🫐", bg:["#5c2d6e","#3a1a4a"], accent:"#9b72cf" },
+    "shrimp avocado salad":          { emoji:"🍤", bg:["#1a6e5c","#0e4438"], accent:"#74c69d" },
+    "turkey zucchini skillet":       { emoji:"🍳", bg:["#4a6e3a","#2d4422"], accent:"#95d5b2" },
+    "eggplant tomato bake":          { emoji:"🍆", bg:["#4a2d6e","#2d1a4a"], accent:"#9b72cf" },
+    "chicken stir fry":              { emoji:"🥢", bg:["#6e3a1a","#44220e"], accent:"#f4a261" },
+    "avocado chickpea salad":        { emoji:"🥗", bg:["#2d6e3a","#1a4422"], accent:"#74c69d" },
+    "cottage cheese veggie bowl":    { emoji:"🥛", bg:["#3a6e6e","#1a4444"], accent:"#48cae4" },
+    "grilled tofu salad":            { emoji:"🥢", bg:["#2d4a6e","#1a2e44"], accent:"#48cae4" },
+    "chicken cauliflower bowl":      { emoji:"🍗", bg:["#5c6e2a","#384418"], accent:"#aacc66" },
+    "lentil veggie wrap":            { emoji:"🌯", bg:["#4a6e3a","#2d4422"], accent:"#95d5b2" },
+    "protein pancakes":              { emoji:"🥞", bg:["#8b6a2a","#5c4418"], accent:"#e9c46a" },
+  };
+  const key = (meal.name || "").toLowerCase();
+  const vis = mealVisuals[key] || { emoji:"🍽️", bg:["#2d6a4f","#1a3f2e"], accent:"#74c69d" };
+
+  const cnv = document.createElement("canvas");
+  cnv.className = "meal-canvas";
+  cnv.width = 600; cnv.height = 210;
+  cnv.style.cssText = "width:100%;height:100%;display:block;";
+  wrap.insertBefore(cnv, wrap.firstChild);
+
+  const c = cnv.getContext("2d");
+  const grd = c.createLinearGradient(0, 0, 600, 210);
+  grd.addColorStop(0, vis.bg[0]);
+  grd.addColorStop(1, vis.bg[1]);
+  c.fillStyle = grd;
+  c.fillRect(0, 0, 600, 210);
+
+  c.globalAlpha = 0.12;
+  c.fillStyle = vis.accent;
+  c.beginPath(); c.arc(520, 30, 90, 0, Math.PI*2); c.fill();
+  c.beginPath(); c.arc(80, 180, 60, 0, Math.PI*2); c.fill();
+  c.beginPath(); c.arc(300, -20, 70, 0, Math.PI*2); c.fill();
+
+  c.globalAlpha = 0.07;
+  c.fillStyle = "#ffffff";
+  for (let x = 20; x < 600; x += 28) {
+    for (let y = 20; y < 210; y += 28) {
+      c.beginPath(); c.arc(x, y, 1.5, 0, Math.PI*2); c.fill();
+    }
+  }
+
+  c.globalAlpha = 1;
+  c.font = "90px serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.shadowColor = "rgba(0,0,0,0.4)";
+  c.shadowBlur = 18;
+  c.shadowOffsetX = 0;
+  c.shadowOffsetY = 6;
+  c.fillText(vis.emoji, 300, 105);
+  c.shadowColor = "transparent";
+
+  c.globalAlpha = 0.6;
+  c.fillStyle = vis.accent;
+  c.font = "600 11px 'DM Sans', sans-serif";
+  c.textAlign = "left";
+  c.fillText((meal.cuisine || "").toUpperCase(), 16, 193);
+}
+
+async function generateMeal() {
+  document.getElementById("flipCard").classList.remove("flipped");
+  document.getElementById("result").style.display = "none";
+  document.getElementById("no-meal").style.display = "none";
+  document.getElementById("bsIndicator").style.display = "none";
+  document.getElementById("pref-notice").style.display = "none";
+
+  if (meals.length === 0) loadMeals();
+
+  const diet      = document.getElementById("diet").value;
+  const timeLimit = parseInt(document.getElementById("cookTime").value) || 999;
+  const mealType  = document.getElementById("mealType").value;
+  const activity  = document.getElementById("activity").value;
+
+  const cuisineRaw = document.getElementById("cuisine").value.trim();
+  const cuisines = cuisineRaw ? cuisineRaw.split(",").map(c => c.trim().toLowerCase()).filter(Boolean) : [];
+
+  const likesRaw = document.getElementById("likes").value.trim();
+  const likes = likesRaw ? likesRaw.split(",").map(l => l.trim().toLowerCase()).filter(Boolean) : [];
+
+  const dislikesRaw = document.getElementById("dislikes").value.trim();
+  const dislikes = dislikesRaw ? dislikesRaw.split(",").map(d => d.trim().toLowerCase()).filter(Boolean) : [];
+
+  const parseG = val => parseInt((val || "0").replace(/[^\d]/g, "")) || 0;
+  const activityThresholds = {
+    sedentary: { protein: 0,  fiber: 0  },
+    light:     { protein: 15, fiber: 3  },
+    moderate:  { protein: 20, fiber: 5  },
+    active:    { protein: 28, fiber: 6  },
+    very:      { protein: 32, fiber: 8  },
+  };
+  const threshold = activityThresholds[activity] || activityThresholds.sedentary;
+
+  const conditions = {
+    diabetes:     document.getElementById("diabetes").checked,
+    heart:        document.getElementById("heart").checked,
+    hypertension: document.getElementById("hypertension").checked,
+  };
+
+  const allergenIds = ["nuts","dairy","gluten","shellfish","soy","eggs","fish","sesame","wheat"];
+  const blocked = allergenIds.filter(id => document.getElementById(id).checked);
+
+  const prefMisses = [];
+
+  
+  const hardFiltered = meals.filter(meal => {
+    if (meal.time > timeLimit) return false;
+    if (diet === "vegan" && meal.diet !== "vegan") return false;
+    if (diet === "vegetarian" && meal.diet !== "vegan" && meal.diet !== "vegetarian") return false;
+    if (mealType && meal.mealType && meal.mealType !== mealType) return false;
+    if (conditions.diabetes    && meal.sugarLevel  === "high") return false;
+    if (conditions.heart       && meal.fatLevel    !== "low")  return false;
+    if (conditions.hypertension && meal.sodiumLevel !== "low") return false;
+    if (blocked.some(a => (meal.allergens || []).includes(a))) return false;
+    if (dislikes.length > 0) {
+      const ingr = (meal.ingredients || "").toLowerCase();
+      const name = (meal.name || "").toLowerCase();
+      if (dislikes.some(d => ingr.includes(d) || name.includes(d))) return false;
+    }
+    return true;
+  });
+
+
+  let filtered = hardFiltered;
+
+  // SOFT FILTER: cuisine
+  if (cuisines.length > 0) {
+    const cuisineFiltered = hardFiltered.filter(meal => {
+      const mealCuisine = (meal.cuisine || "").toLowerCase();
+      return cuisines.some(c => mealCuisine.includes(c) || c.includes(mealCuisine));
+    });
+    if (cuisineFiltered.length > 0) {
+      filtered = cuisineFiltered;
+    } else {
+      prefMisses.push({ type: "cuisine", value: cuisines.join(", ") });
+    }
+  }
+
+  
+  const scored = filtered.map(meal => {
+    let score = 0;
+    const ingr = (meal.ingredients || "").toLowerCase();
+    const name = (meal.name || "").toLowerCase();
+    likes.forEach(l => { if (ingr.includes(l) || name.includes(l)) score += 2; });
+    if (parseG(meal.protein) >= threshold.protein) score += 3;
+    if (parseG(meal.fiber)   >= threshold.fiber)   score += 2;
+    return { meal, score };
+  });
+
+  if (likes.length > 0) {
+    const anyLikeMatched = scored.some(s => {
+      const ingr = (s.meal.ingredients || "").toLowerCase();
+      const name = (s.meal.name || "").toLowerCase();
+      return likes.some(l => ingr.includes(l) || name.includes(l));
+    });
+    if (!anyLikeMatched) prefMisses.push({ type: "likes", value: likes.join(", ") });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+
+  if (scored.length === 0) {
+    document.getElementById("no-meal").style.display = "block";
+    return;
+  }
+
+  const topScore = scored[0].score;
+  const topGroup = scored.filter(s => s.score === topScore);
+  let pick;
+  if (topGroup.length > 1) {
+    let candidate;
+    let attempts = 0;
+    do {
+      candidate = topGroup[Math.floor(Math.random() * topGroup.length)].meal;
+      attempts++;
+    } while (candidate === lastMeal && topGroup.length > 1 && attempts < 10);
+    pick = candidate;
+  } else {
+    pick = topGroup[0].meal;
+  }
+  lastMeal = pick;
+  const meal = pick;
+
+  
+  const imgEl = document.getElementById("mealImg");
+  const wrap = imgEl.closest(".card-img-wrap");
+
+  // Clean up any previous canvas
+  const oldCanvas = wrap.querySelector(".meal-canvas");
+  if (oldCanvas) oldCanvas.remove();
+
+  // If meal has a real image, show it
+  if (meal.img) {
+    imgEl.style.display = "block";
+    imgEl.style.objectFit = "cover";
+    imgEl.src = meal.img;
+    imgEl.onerror = () => {
+  
+      imgEl.style.display = "none";
+      drawMealCanvas(wrap, meal);
+    };
+    // Skip canvas drawing below
+    imgEl.onload = () => {}; 
+  } else {
+    imgEl.style.display = "none";
+    drawMealCanvas(wrap, meal);
+  }
+
+
+  document.getElementById("mealName").textContent = meal.name || "Unnamed Meal";
+  document.getElementById("mealBadge").textContent = meal.cuisine || "";
+
+  const tagsEl = document.getElementById("mealTags");
+  tagsEl.innerHTML = "";
+  const tag = (t, cls="") => `<span class="tag ${cls}">${t}</span>`;
+  if (meal.mealType)   tagsEl.innerHTML += tag(meal.mealType);
+  if (meal.diet && meal.diet !== "any") tagsEl.innerHTML += tag(meal.diet, "blue");
+  if (meal.difficulty) tagsEl.innerHTML += tag(meal.difficulty);
+  if (meal.time)       tagsEl.innerHTML += tag(meal.time + " min", "amber");
+  if (meal.allergens && meal.allergens.length)
+    tagsEl.innerHTML += tag("⚠ " + meal.allergens.join(", "), "red");
+
+  const chipsEl = document.getElementById("mealChips");
+  chipsEl.innerHTML = "";
+  (meal.ingredients || "").split(",").forEach(i => {
+    const c = document.createElement("span");
+    c.className = "ingr-chip";
+    c.textContent = i.trim();
+    chipsEl.appendChild(c);
+  });
+
+  document.getElementById("backName").textContent = meal.name || "Unnamed Meal";
+  const dietEl = document.getElementById("dietaryTags");
+  dietEl.innerHTML = "";
+  (meal.dietary || "").split(",").forEach(d => {
+    if (d.trim()) dietEl.innerHTML += `<span class="dietary-tag">${d.trim()}</span>`;
+  });
+
+  document.getElementById("nCal").textContent    = meal.calories || "—";
+  document.getElementById("nCarb").textContent   = meal.carbs    || "—";
+  document.getElementById("nProt").textContent   = meal.protein  || "—";
+  document.getElementById("nFat").textContent    = meal.fat      || "—";
+  document.getElementById("nSugar").textContent  = meal.sugar    || "—";
+  document.getElementById("nFiber").textContent  = meal.fiber    || "—";
+  document.getElementById("nSodium").textContent = meal.sodium   || "—";
+  document.getElementById("nTime").textContent   = meal.time ? meal.time + " min" : "—";
+  document.getElementById("nGI").textContent     = meal.gi       || "—";
+  document.getElementById("nGL").textContent     = meal.gl       || "—";
+
+  renderBloodSugar(meal);
+  renderRecipeSteps(meal.steps);
+
+  document.getElementById("result").style.display = "block";
+  document.getElementById("result").scrollIntoView({ behavior: "smooth", block: "start" });
+
+  if (prefMisses.length > 0) {
+    const notice = document.getElementById("pref-notice");
+    const title  = document.getElementById("pref-notice-title");
+    const body   = document.getElementById("pref-notice-body");
+    const missDescriptions = prefMisses.map(m => {
+      if (m.type === "cuisine") return `"${m.value}" cuisine`;
+      if (m.type === "likes")   return `"${m.value}"`;
+      return m.value;
+    });
+    title.textContent = `We couldn't find a match for ${missDescriptions.join(" or ")}`;
+    body.textContent  = `We didn't have anything that fits that preference right now — but we think you might really enjoy ${meal.name}! It's a great ${meal.mealType} with ${meal.dietary || "balanced nutrition"}.`;
+    notice.style.display = "block";
+  }
+}
+</script>
+
+
+<script>
+(function() {
+  const splash = document.getElementById('splash');
+  const canvas = document.getElementById('splash-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, raf;
+
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const particles = Array.from({length: 90}, () => ({
+    x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+    r: Math.random() * 1.4 + 0.3, vx: (Math.random() - 0.5) * 0.22, vy: (Math.random() - 0.5) * 0.22,
+    alpha: Math.random() * 0.45 + 0.1, pulse: Math.random() * Math.PI * 2,
+  }));
+
+  const FOOD = ['🥑','🍋','🫐','🥦','🍓','🥕','🍅','🌿','🍇','🌶️'];
+  const items = FOOD.map((emoji, i) => {
+    const angle = (i / FOOD.length) * Math.PI * 2 + 0.3;
+    const dist  = 0.3 + (i % 3) * 0.08;
+    return { emoji, bx: 0.5 + Math.cos(angle) * dist * 1.1, by: 0.5 + Math.sin(angle) * dist * 0.85,
+      size: 18 + (i % 3) * 4, wx: Math.random() * Math.PI * 2, wy: Math.random() * Math.PI * 2,
+      sx: 0.004 + Math.random() * 0.003, sy: 0.005 + Math.random() * 0.003, alpha: 0.13 + Math.random() * 0.08 };
+  });
+
+  let t = 0;
+  function draw() {
+    t++;
+    ctx.clearRect(0, 0, W, H);
+    const cx = W/2, cy = H/2;
+    const g = ctx.createRadialGradient(cx, cy*0.85, 0, cx, cy*0.85, Math.min(W,H)*0.5);
+    g.addColorStop(0, 'rgba(45,106,79,0.15)'); g.addColorStop(0.6, 'rgba(45,106,79,0.04)'); g.addColorStop(1, 'rgba(45,106,79,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.pulse += 0.018;
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+      const a = p.alpha * (0.65 + 0.35 * Math.sin(p.pulse));
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(82,183,136,${a})`; ctx.fill();
+    });
+
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x, dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 100) {
+          ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y); ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(82,183,136,${0.1 * (1 - dist/100)})`; ctx.lineWidth = 0.5; ctx.stroke();
+        }
+      }
+    }
+
+    items.forEach(f => {
+      const fx = (f.bx + Math.sin(t * f.sx + f.wx) * 0.03) * W;
+      const fy = (f.by + Math.sin(t * f.sy + f.wy) * 0.025) * H;
+      ctx.save(); ctx.globalAlpha = f.alpha; ctx.font = `${f.size}px serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f.emoji, fx, fy); ctx.restore();
+    });
+
+    raf = requestAnimationFrame(draw);
+  }
+  draw();
+
+  function dismiss() {
+    splash.style.pointerEvents = 'none'; splash.classList.add('done');
+    setTimeout(() => { cancelAnimationFrame(raf); splash.style.display = 'none'; }, 700);
+  }
+  splash.addEventListener('click', dismiss);
+  setTimeout(dismiss, 4000);
+})();
+</script>
+</body>
+</html>
